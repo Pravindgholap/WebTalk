@@ -1,0 +1,101 @@
+<!-- templates/social/home.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <!-- Create Post Button (instead of the form) -->
+        <div class="card post-card mb-4">
+            <div class="card-body text-center">
+                <a href="{% url 'post_create' %}" class="btn btn-primary btn-lg">
+                    ✏️ Create New Post
+                </a>
+            </div>
+        </div>
+
+        {% for post in posts %}
+        <div class="card post-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="card-subtitle mb-2 text-muted">{{ post.user.username }}</h6>
+                    <small class="text-muted">{{ post.created_at|timesince }} ago</small>
+                </div>
+                <p class="card-text">{{ post.content }}</p>
+                {% if post.image %}
+                    <img src="{{ post.image.url }}" class="post-image mb-3" alt="Post image">
+                {% endif %}
+                
+                <!-- Like and Comment buttons -->
+                <div class="d-flex justify-content-between mb-2">
+                    <div>
+                        <form method="post" action="{% url 'like_post' post.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm {% if request.user in post.likes.all %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                                ❤️ Like {% if post.likes.count > 0 %}({{ post.likes.count }}){% endif %}
+                            </button>
+                        </form>
+                        <button type="button" class="btn btn-sm btn-outline-primary toggle-comments" data-post-id="{{ post.id }}">
+                            💬 Comment ({{ post.comments.count }})
+                        </button>
+                    </div>
+                    <a href="{% url 'post_detail' post.pk %}" class="btn btn-sm btn-outline-secondary">View Post</a>
+                </div>
+                
+                <!-- Comments section (initially hidden) -->
+                <div class="comments-section mt-3" id="comments-{{ post.id }}" style="display: none;">
+                    <!-- Comment form -->
+                    <form method="post" action="{% url 'add_comment' post.id %}" class="mb-3">
+                        {% csrf_token %}
+                        <div class="input-group">
+                            <textarea name="content" class="form-control" placeholder="Write a comment..." rows="2" required></textarea>
+                            <button type="submit" class="btn btn-primary">Post</button>
+                        </div>
+                    </form>
+                    
+                    <!-- Comments list -->
+                    {% for comment in post.comments.all %}
+                    <div class="card mb-2">
+                        <div class="card-body py-2">
+                            <strong>{{ comment.user.username }}</strong>
+                            <p class="mb-0">{{ comment.content }}</p>
+                            <small class="text-muted">{{ comment.created_at|timesince }} ago</small>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted">No comments yet. Be the first to comment!</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="card post-card">
+            <div class="card-body text-center">
+                <p class="card-text">No posts yet. <a href="{% url 'post_create' %}">Create the first post!</a></p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- JavaScript to toggle comments visibility -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const toggleButtons = document.querySelectorAll('.toggle-comments');
+    
+    toggleButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const postId = this.getAttribute('data-post-id');
+            const commentsSection = document.getElementById('comments-' + postId);
+            
+            if (commentsSection.style.display === 'none') {
+                commentsSection.style.display = 'block';
+                this.textContent = '💬 Hide Comments ({{ post.comments.count }})';
+            } else {
+                commentsSection.style.display = 'none';
+                this.textContent = '💬 Comment ({{ post.comments.count }})';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
